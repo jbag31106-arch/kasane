@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>화학 반응식 계수 맞추기 & 질량 보존 법칙 퀴즈</title>
+  <!-- Google Fonts: Outfit & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Background Decorative Shapes -->
+  <div class="bg-shape shape-1"></div>
+  <div class="bg-shape shape-2"></div>
+  <div class="bg-shape shape-3"></div>
+
+  <div class="app-container">
+    <!-- Game Header -->
+    <header class="game-header">
+      <div class="logo-area">
+        <span class="icon">🧪</span>
+        <h1>ChemBalancer</h1>
+      </div>
+      
+      <div class="stats-area">
+        <div class="stat-card timer-card">
+          <span class="stat-label">TIME</span>
+          <span class="stat-value" id="timer-text">60s</span>
+          <div class="timer-bar-container">
+            <div class="timer-bar" id="timer-progress"></div>
+          </div>
+        </div>
+        
+        <div class="stat-card score-card">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-value" id="score-text">0000</span>
+        </div>
+        
+        <div class="stat-card combo-card" id="combo-container">
+          <span class="stat-label">COMBO</span>
+          <span class="stat-value" id="combo-text">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="game-main">
+      <!-- Top Row: Chemical Equation & Visualizer -->
+      <section class="section visualizer-section">
+        <!-- Labels for Left/Right sides -->
+        <div class="panel-header reactant-title">반응물 (Reactants)</div>
+        <div class="panel-header product-title">생성물 (Products)</div>
+        
+        <!-- The Main Interactive Molecular Canvas -->
+        <div class="canvas-container">
+          <canvas id="simulation-canvas"></canvas>
+          <div id="particle-overlay"></div>
+        </div>
+
+        <!-- Chemical Equation Controls Overlayed/Placed below -->
+        <div class="equation-panel">
+          <div class="equation-container" id="equation-display">
+            <!-- Dynamically populated e.g., [2] H₂ + [1] O₂ → [2] H₂O -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Row: Mass Scale & Atom Counters -->
+      <section class="bottom-section">
+        <!-- Mass Balance Scale Panel -->
+        <div class="card scale-card">
+          <h2>질량 균형 저울 (Mass Balance)</h2>
+          <div class="scale-visual-container">
+            <!-- SVG Interactive Scale -->
+            <svg id="balance-scale" viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+              <!-- Base (Static) -->
+              <path class="scale-base" d="M180,180 L220,180 L205,100 L195,100 Z" fill="#b0bec5" />
+              <rect class="scale-base-plate" x="150" y="180" width="100" height="15" rx="5" fill="#78909c" />
+              <circle cx="200" cy="100" r="8" fill="#546e7a" />
+              
+              <!-- Rotating Part (Beam & Pans) -->
+              <g id="scale-beam-group">
+                <!-- Beam -->
+                <line x1="80" y1="100" x2="320" y2="100" stroke="#78909c" stroke-width="8" stroke-linecap="round" />
+                <circle cx="200" cy="100" r="4" fill="#cfd8dc" />
+                
+                <!-- Left Hanger & Plate -->
+                <g id="left-pan-group">
+                  <line x1="80" y1="100" x2="80" y2="150" stroke="#90a4ae" stroke-width="3" />
+                  <path d="M50,150 L110,150" stroke="#90a4ae" stroke-width="4" stroke-linecap="round" />
+                  <!-- Left Plate -->
+                  <path class="scale-plate left-plate" d="M40,150 C40,170 120,170 120,150 Z" fill="#eceff1" stroke="#b0bec5" stroke-width="2" />
+                </g>
+                
+                <!-- Right Hanger & Plate -->
+                <g id="right-pan-group">
+                  <line x1="320" y1="100" x2="320" y2="150" stroke="#90a4ae" stroke-width="3" />
+                  <path d="M290,150 L350,150" stroke="#90a4ae" stroke-width="4" stroke-linecap="round" />
+                  <!-- Right Plate -->
+                  <path class="scale-plate right-plate" d="M280,150 C280,170 360,170 360,150 Z" fill="#eceff1" stroke="#b0bec5" stroke-width="2" />
+                </g>
+              </g>
+
+              <!-- Center Indicator needle -->
+              <g id="scale-needle-group">
+                <line x1="200" y1="100" x2="200" y2="50" stroke="#ff7675" stroke-width="3" stroke-linecap="round" />
+              </g>
+              <!-- Indicator Arc -->
+              <path d="M180,55 A20,20 0 0,1 220,55" fill="none" stroke="#cfd8dc" stroke-width="2" stroke-dasharray="2,2" />
+            </svg>
+
+            <!-- Numeric weights display -->
+            <div class="mass-display">
+              <div class="mass-box left-mass">
+                <span class="label">반응물 질량</span>
+                <span class="value" id="left-mass-val">0.0 u</span>
+              </div>
+              <div class="balance-status" id="balance-status-text">불균형 (Unbalanced)</div>
+              <div class="mass-box right-mass">
+                <span class="label">생성물 질량</span>
+                <span class="value" id="right-mass-val">0.0 u</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Atom Counter Panel -->
+        <div class="card counter-card">
+          <h2>원소별 원자 개수 비교</h2>
+          <div class="counter-table-wrapper">
+            <table class="counter-table">
+              <thead>
+                <tr>
+                  <th>원소 (Element)</th>
+                  <th>반응물 (Reactants)</th>
+                  <th>상태 (Status)</th>
+                  <th>생성물 (Products)</th>
+                </tr>
+              </thead>
+              <tbody id="atom-counter-body">
+                <!-- Dynamically populated e.g. H | 4 | [OK/FAIL] | 2 -->
+              </tbody>
+            </table>
+          </div>
+          
+          <!-- Submit Button -->
+          <div class="submit-action-area">
+            <button class="btn btn-primary btn-lg" id="btn-react">
+              <span class="btn-icon">⚡</span> 화학 반응 시작!
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Game Start Modal -->
+  <div class="modal-backdrop" id="start-modal">
+    <div class="modal-content text-center">
+      <div class="modal-icon">🧪</div>
+      <h1 class="modal-title">ChemBalancer</h1>
+      <p class="modal-subtitle">화학 반응식 계수 맞추기 & 질량 보존의 법칙</p>
+      
+      <div class="rules-box text-left">
+        <h3>게임 룰 설명:</h3>
+        <ul>
+          <li>화학 반응식의 계수(상자 안의 수)를 <strong>+, - 버튼</strong>을 눌러 조절하세요.</li>
+          <li>계수가 변하면 분자 시뮬레이션 영역에 <strong>실시간으로 분자가 생성/소멸</strong>됩니다.</li>
+          <li>반응 전후의 <strong>원자 개수와 총 질량</strong>이 일치해야 반응이 정상적으로 일어납니다.</li>
+          <li>계수를 맞춘 후 <strong>[화학 반응 시작!]</strong>을 눌러 반응을 진행시키세요!</li>
+          <li>제한 시간 <strong>60초</strong> 내에 최대한 많은 반응을 완성시키고 최고 점수를 기록하세요! (성공 시 시간 추가)</li>
+        </ul>
+      </div>
+      
+      <button class="btn btn-primary btn-xl" id="btn-start">게임 시작</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop hidden" id="gameover-modal">
+    <div class="modal-content text-center">
+      <div class="modal-icon">🏆</div>
+      <h1 class="modal-title">실험 종료!</h1>
+      <p class="modal-subtitle" id="gameover-feedback">훌륭한 화학 실험이었습니다!</p>
+      
+      <div class="score-summary">
+        <div class="summary-item">
+          <span class="summary-label">최종 점수</span>
+          <span class="summary-val highlight" id="final-score">0</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">최대 콤보</span>
+          <span class="summary-val" id="final-combo">0</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">해결한 반응식</span>
+          <span class="summary-val" id="final-solved">0</span>
+        </div>
+      </div>
+      
+      <button class="btn btn-primary btn-xl" id="btn-restart">다시 도전하기</button>
+    </div>
+  </div>
+
+  <!-- Audio elements fallback or synth script -->
+  <script src="app.js"></script>
+</body>
+</html>
